@@ -1,0 +1,673 @@
+/* ════════════════════════════════════════════════════════════════════
+   Design Token Manager — Beaver Builder Panel
+   Fixed side panel that slides in from the right side of BB's editor.
+   Uses Campsite design tokens for internal styling.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* ── Local tokens ────────────────────────────────────────────────── */
+#dtm-bb-panel,
+#dtm-bb-panel * {
+  --p-ink:    #171717;
+  --p-canvas: #ffffff;
+  --p-fog:    #f5f5f5;
+  --p-steel:  #a3a3a3;
+  --p-stone:  #737373;
+  --p-teal:   #00a4a6;
+  --p-green:  #22c55e;
+  --p-red:    #ef4444;
+  --p-border: rgba(0, 0, 0, 0.08);
+  --p-sh:     rgba(0,0,0,.18) -4px 0 24px 0;
+  --p-f: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --p-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  box-sizing: border-box;
+  font-family: var(--p-f) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Toggle button (injected by JS into BB's toolbar) ────────────── */
+#dtm-bb-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  height: 32px !important;
+  padding: 0 12px !important;
+  margin: 0 8px !important;
+  transition: background .15s, border-color .15s !important;
+  vertical-align: middle !important;
+  font-family: var(--p-f) !important;
+  z-index: 9999 !important;
+  position: relative !important;
+}
+
+.dtm-bb-toggle-icon { font-size: 14px; line-height: 1; }
+.dtm-bb-toggle-label { font-size: 12px; }
+
+/* ── Panel container ─────────────────────────────────────────────── */
+#dtm-bb-panel {
+  position: fixed;
+  top: 0;
+  right: -320px;                /* hidden off-screen */
+  width: 310px;
+  height: 100vh;
+  background: var(--p-canvas);
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--p-sh);
+  transition: right .25s cubic-bezier(.4,0,.2,1);
+  overflow: hidden;
+}
+
+#dtm-bb-panel.dtm-bb-panel--visible {
+  right: 0;
+}
+
+/* ── Header ──────────────────────────────────────────────────────── */
+.dtm-bb-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  height: 48px;
+  background: #111;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+
+.dtm-bb-panel__header-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dtm-bb-panel__header-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--p-teal);
+  flex-shrink: 0;
+}
+
+.dtm-bb-panel__header-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: -0.01em;
+}
+
+.dtm-bb-panel__close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255,255,255,.1);
+  color: rgba(255,255,255,.7);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, color .15s;
+  line-height: 1;
+  padding: 0;
+}
+.dtm-bb-panel__close:hover {
+  background: rgba(255,255,255,.2);
+  color: #fff;
+}
+
+/* ── Tabs ────────────────────────────────────────────────────────── */
+.dtm-bb-panel__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--p-border);
+  background: var(--p-canvas);
+  flex-shrink: 0;
+  padding: 0 8px;
+  gap: 2px;
+}
+
+.dtm-bb-panel__tab {
+  flex: 1;
+  padding: 9px 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--p-stone);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: color .12s, border-color .12s;
+  white-space: nowrap;
+  margin-bottom: -1px;
+}
+
+.dtm-bb-panel__tab:hover { color: var(--p-ink); }
+
+.dtm-bb-panel__tab--active {
+  color: var(--p-ink);
+  border-bottom-color: var(--p-teal);
+  font-weight: 600;
+}
+
+/* ── Body ────────────────────────────────────────────────────────── */
+.dtm-bb-panel__body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px;
+}
+
+.dtm-bb-panel__section { display: none; }
+.dtm-bb-panel__section--active { display: block; }
+
+.dtm-bb-panel__hint {
+  font-size: 11px;
+  color: var(--p-stone);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  background: var(--p-fog);
+  border-radius: 6px;
+}
+
+.dtm-bb-panel__empty {
+  font-size: 12px;
+  color: var(--p-steel);
+  padding: 16px 0;
+  text-align: center;
+}
+
+/* ── Token cards ─────────────────────────────────────────────────── */
+.dtm-bb-panel__colors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dtm-bb-panel__tokens-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dtm-bb-token-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--p-canvas);
+  border: 1px solid var(--p-border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  box-shadow: rgba(0,0,0,.04) 0px 2px 4px;
+  transition: box-shadow .15s;
+}
+
+.dtm-bb-token-card:hover {
+  box-shadow: rgba(0,0,0,.08) 0px 4px 10px -2px;
+}
+
+/* Color swatch */
+.dtm-bb-token-card__swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,.08);
+}
+
+/* Typography preview */
+.dtm-bb-token-card__preview {
+  width: 36px;
+  height: 36px;
+  background: var(--p-fog);
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--p-ink);
+}
+
+/* Spacing bar */
+.dtm-bb-token-card__bar-wrap {
+  width: 36px;
+  height: 36px;
+  background: var(--p-fog);
+  border-radius: 6px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dtm-bb-token-card__bar {
+  height: 6px;
+  background: var(--p-teal);
+  border-radius: 9999px;
+  transition: width .3s ease;
+}
+
+/* Token info */
+.dtm-bb-token-card__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dtm-bb-token-card__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--p-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dtm-bb-token-card__val {
+  font-size: 10px;
+  color: var(--p-steel);
+  font-weight: 400;
+}
+
+.dtm-bb-token-card__var {
+  font-size: 10px;
+  font-family: var(--p-mono) !important;
+  color: var(--p-steel);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+.dtm-bb-token-card__value {
+  font-size: 10px;
+  color: var(--p-steel);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Action buttons ──────────────────────────────────────────────── */
+.dtm-bb-token-card__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dtm-bb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--p-border);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .12s, color .12s;
+  line-height: 1;
+  font-family: var(--p-f) !important;
+}
+
+.dtm-bb-btn--apply {
+  background: var(--p-teal);
+  color: #fff;
+  border-color: transparent;
+}
+
+.dtm-bb-btn--apply:hover { opacity: .88; }
+
+.dtm-bb-btn--copy {
+  background: var(--p-fog);
+  color: var(--p-stone);
+  flex-shrink: 0;
+  align-self: center;
+}
+
+.dtm-bb-btn--copy:hover {
+  background: var(--p-ink);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* ── Footer ──────────────────────────────────────────────────────── */
+.dtm-bb-panel__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--p-border);
+  flex-shrink: 0;
+  background: var(--p-fog);
+}
+
+.dtm-bb-panel__footer-link {
+  font-size: 11px;
+  color: var(--p-teal);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.dtm-bb-panel__footer-link:hover { text-decoration: underline; }
+
+.dtm-bb-panel__footer-ver {
+  font-size: 10px;
+  color: var(--p-steel);
+}
+
+/* ── Toast notification ──────────────────────────────────────────── */
+#dtm-bb-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%) translateY(16px);
+  background: #111;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 20px;
+  border-radius: 9999px;
+  z-index: 200000;
+  opacity: 0;
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--p-f) !important;
+  max-width: 80vw;
+}
+
+#dtm-bb-toast.dtm-bb-toast--visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+#dtm-bb-toast.dtm-bb-toast--success { background: #059669; }
+#dtm-bb-toast.dtm-bb-toast--info    { background: #0369a1; }
+#dtm-bb-toast.dtm-bb-toast--error   { background: var(--p-red, #ef4444); }
+
+
+ 
+/* ── Contenedor de la lista de clases ───────────────────────────── */
+.dtm-bb-panel__classes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+ 
+/* ── Grupo (Colors / Typography / Spacing) ──────────────────────── */
+.dtm-bb-class-group {
+  margin-bottom: 14px;
+}
+ 
+.dtm-bb-class-group__title {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--p-stone);
+  margin-bottom: 5px;
+  padding: 0 2px;
+}
+ 
+/* ── Fila individual de clase ───────────────────────────────────── */
+.dtm-bb-class-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--p-border);
+  background: var(--p-canvas);
+  margin-bottom: 3px;
+  transition: box-shadow .12s;
+}
+ 
+.dtm-bb-class-row:hover {
+  box-shadow: rgba(0,0,0,.06) 0px 2px 6px;
+}
+ 
+/* Swatch de color o preview de valor */
+.dtm-bb-class-swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(0,0,0,.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+ 
+.dtm-bb-class-swatch--val {
+  background: var(--p-fog);
+  font-size: 6.5px;
+  color: var(--p-stone);
+  font-family: var(--p-mono) !important;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 28px;
+  padding: 0 2px;
+}
+ 
+/* Info: label + nombre de clase */
+.dtm-bb-class-row__info {
+  flex: 1;
+  min-width: 0;
+}
+ 
+.dtm-bb-class-row__label {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--p-ink);
+  margin-bottom: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+ 
+.dtm-bb-class-row__cls {
+  font-size: 9px;
+  font-family: var(--p-mono) !important;
+  color: var(--p-teal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+
+/* ── Ajuste de tabs (4 pestañas en panel flotante) ──────────────── */
+.dtm-bb-panel__tab {
+  font-size: 10px !important;
+  padding: 9px 4px !important;
+}
+ 
+/* ── Classes tab ─────────────────────────────────────────────────── */
+.dtm-bb-panel__classes-list { display: flex; flex-direction: column; gap: 0; }
+.dtm-bb-class-group          { margin-bottom: 14px; }
+.dtm-bb-class-group__title   { font-size: 10px; font-weight: 600; letter-spacing: .06em;
+                                text-transform: uppercase; color: var(--p-stone);
+                                margin-bottom: 5px; padding: 0 2px; }
+.dtm-bb-class-row            { display: flex; align-items: center; gap: 8px;
+                                padding: 5px 8px; border-radius: 5px;
+                                border: 1px solid var(--p-border); background: var(--p-canvas);
+                                margin-bottom: 3px; transition: box-shadow .12s; }
+.dtm-bb-class-row:hover      { box-shadow: rgba(0,0,0,.06) 0px 2px 6px; }
+.dtm-bb-class-swatch         { width: 20px; height: 20px; border-radius: 3px; flex-shrink: 0;
+                                border: 1px solid rgba(0,0,0,.08); display: inline-flex;
+                                align-items: center; justify-content: center; }
+.dtm-bb-class-swatch--val    { background: var(--p-fog); font-size: 6.5px; color: var(--p-stone);
+                                font-family: var(--p-mono) !important; overflow: hidden;
+                                white-space: nowrap; width: 28px; padding: 0 2px; }
+.dtm-bb-class-row__info      { flex: 1; min-width: 0; }
+.dtm-bb-class-row__label     { font-size: 10px; font-weight: 500; color: var(--p-ink);
+                                margin-bottom: 1px; white-space: nowrap;
+                                overflow: hidden; text-overflow: ellipsis; }
+.dtm-bb-class-row__cls       { font-size: 9px; font-family: var(--p-mono) !important;
+                                color: var(--p-teal); white-space: nowrap;
+                                overflow: hidden; text-overflow: ellipsis; display: block; }
+ 
+/* ═══════════════════════════════════════════════════════════════════
+   REQ #4 — BB MODULE SETTINGS TAB
+   Estilos del tab DTM inyectado en form.fl-builder-settings
+   ═══════════════════════════════════════════════════════════════════ */
+ 
+/* ── Tab link en la barra de tabs de BB ──────────────────────────── */
+.dtm-settings-tab-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  font-size: 11px !important;
+  padding: 0 10px !important;
+  height: 100% !important;
+  color: #5d5d5d !important;
+  text-decoration: none !important;
+  border-bottom: 2px solid transparent !important;
+  transition: color .12s, border-color .12s !important;
+  white-space: nowrap !important;
+}
+.dtm-settings-tab-link:hover { color: #111 !important; }
+.dtm-settings-tab-link.fl-active {
+  color: #111 !important;
+  border-bottom-color: #00a4a6 !important;
+  font-weight: 600 !important;
+}
+ 
+/* ── Contenedor principal del tab DTM ────────────────────────────── */
+.dtm-settings-tab {
+  /* Hereda el comportamiento de fl-builder-settings-tab */
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  -webkit-font-smoothing: antialiased;
+}
+ 
+.dtm-st-wrap {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 200px;
+}
+ 
+/* ── Header: nombre del módulo + badge de tipo ────────────────────── */
+.dtm-st-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(0,0,0,.07);
+}
+.dtm-st-header-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #00a4a6; flex-shrink: 0;
+}
+.dtm-st-header-title {
+  font-size: 13px; font-weight: 600; color: #111;
+  flex: 1; letter-spacing: -.01em;
+}
+.dtm-st-header-badge {
+  font-size: 9px; font-weight: 600; letter-spacing: .05em;
+  text-transform: uppercase; color: #fff;
+  background: #737373; border-radius: 9999px;
+  padding: 2px 7px; flex-shrink: 0;
+}
+ 
+/* ── Pills de categoría ───────────────────────────────────────────── */
+.dtm-st-cats {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.dtm-st-cat-btn {
+  font-size: 11px; font-weight: 500; padding: 5px 10px;
+  border-radius: 9999px; border: 1px solid rgba(0,0,0,.1);
+  background: #f5f5f5; color: #555; cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+  font-family: inherit !important;
+}
+.dtm-st-cat-btn:hover { background: #eee; color: #111; }
+.dtm-st-cat--active   { background: #00a4a6 !important; color: #fff !important; border-color: transparent !important; }
+ 
+/* ── Grupos de tokens (dentro de cada sección) ───────────────────── */
+.dtm-st-section { display: flex; flex-direction: column; gap: 10px; }
+.dtm-st-group   { display: flex; flex-direction: column; gap: 5px; }
+.dtm-st-group-label {
+  font-size: 10px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: #737373;
+}
+.dtm-st-group-hint {
+  font-size: 9px; font-weight: 400; letter-spacing: 0;
+  text-transform: none; color: #00a4a6; margin-left: 4px;
+}
+.dtm-st-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.dtm-st-empty { font-size: 11px; color: #a3a3a3; }
+.dtm-st-empty-msg { font-size: 11px; color: #a3a3a3; padding: 4px 0; }
+ 
+/* ── Chips de color ──────────────────────────────────────────────── */
+.dtm-st-chip--color {
+  width: 26px; height: 26px;
+  border-radius: 5px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform .1s, box-shadow .1s, border-color .1s;
+  flex-shrink: 0;
+  position: relative;
+}
+.dtm-st-chip--color:hover {
+  transform: scale(1.15);
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
+}
+.dtm-st-chip--color.dtm-st-chip--active {
+  border-color: #111 !important;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111;
+  transform: scale(1.1);
+}
+ 
+/* ── Chips de texto (tipografía y espaciado) ─────────────────────── */
+.dtm-st-chips--text { flex-wrap: wrap; gap: 4px; }
+.dtm-st-chip--text {
+  font-size: 10px; font-weight: 500; padding: 4px 9px;
+  border-radius: 4px; border: 1px solid rgba(0,0,0,.12);
+  background: #f5f5f5; color: #444; cursor: pointer;
+  transition: background .1s, color .1s, border-color .1s;
+  font-family: inherit !important;
+  white-space: nowrap;
+}
+.dtm-st-chip--text:hover { background: #e8e8e8; color: #111; }
+.dtm-st-chip--text.dtm-st-chip--active {
+  background: #00a4a6; color: #fff; border-color: transparent;
+}
+ 
+/* ── Lista de clases aplicadas ────────────────────────────────────── */
+.dtm-st-applied {
+  padding-top: 10px;
+  border-top: 1px solid rgba(0,0,0,.07);
+}
+.dtm-st-applied-title {
+  font-size: 10px; font-weight: 600; letter-spacing: .06em;
+  text-transform: uppercase; color: #737373; margin-bottom: 6px;
+}
+.dtm-st-applied-list { display: flex; flex-wrap: wrap; gap: 4px; min-height: 24px; }
+.dtm-st-applied-empty { font-size: 11px; color: #a3a3a3; }
+.dtm-st-applied-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10px; font-family: ui-monospace, Menlo, Consolas, monospace !important;
+  color: #111; background: #f0f0f0; border: 1px solid rgba(0,0,0,.1);
+  border-radius: 4px; padding: 2px 6px;
+}
+.dtm-st-applied-remove {
+  background: none; border: none; cursor: pointer;
+  color: #999; font-size: 13px; line-height: 1;
+  padding: 0; margin: 0; display: flex; align-items: center;
+  transition: color .1s;
+}
+.dtm-st-applied-remove:hover { color: #ef4444; }
